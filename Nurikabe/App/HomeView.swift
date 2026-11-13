@@ -57,8 +57,10 @@ struct HomeView: View {
         .toolbar { bandToolbar }
         #endif
         // Paper icons on the band. Not on Vision Pro, where the toolbar is a
-        // glass ornament and paper tint turned its buttons into blank pills.
-        #if !os(visionOS)
+        // glass ornament and paper tint turned its buttons into blank pills,
+        // nor on Apple TV, which has no toolbar and where the tint reached the
+        // replace-game dialog: pale text on the white focus plate.
+        #if !os(visionOS) && !os(tvOS)
         .tint(Theme.bandText)
         #endif
         .sheet(isPresented: $showingNewBoard) {

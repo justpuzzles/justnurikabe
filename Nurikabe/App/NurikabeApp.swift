@@ -79,7 +79,11 @@ struct NurikabeApp: App {
                 .environment(paywall)
                 .environment(cache)
                 .environment(clock)
+                // Not on Apple TV: system dialogs there draw the focused
+                // button on a white plate, and accent text on it is unreadable.
+                #if !os(tvOS)
                 .tint(Theme.accent)
+                #endif
                 #if os(macOS)
                 .frame(minWidth: 720, minHeight: 620)
                 #endif
