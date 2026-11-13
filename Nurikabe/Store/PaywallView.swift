@@ -42,6 +42,7 @@ struct PaywallView: View {
             .onChange(of: entitlements.isUnlocked) { _, unlocked in if unlocked { paywall.dismiss() } }
             .onAppear { entitlements.clearTransientState() }
         }
+        .macSheetFrame(width: 540, height: 680)
     }
 
     @ViewBuilder
@@ -52,7 +53,7 @@ struct PaywallView: View {
             } label: {
                 Text(entitlements.product.map { "Unlock for \($0.displayPrice)" } ?? "Unlock")
                     .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: Metrics.minTarget)
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.sea)

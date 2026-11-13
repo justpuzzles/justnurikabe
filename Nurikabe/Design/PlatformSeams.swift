@@ -51,6 +51,54 @@ extension View {
         #endif
     }
 
+    /// A list row that only shows text. A television scrolls by moving
+    /// focus, so on tvOS each such row takes focus, or everything below the
+    /// first screen is out of reach (Statistics, Settings). Elsewhere it is
+    /// the row as it was.
+    @ViewBuilder
+    func readableRow() -> some View {
+        #if os(tvOS)
+        focusLift().focusable()
+        #else
+        self
+        #endif
+    }
+
+    /// A sheet's size on the Mac, where a SwiftUI sheet is as small as its
+    /// content allows: the paywall and New board opened as cramped slivers.
+    /// Elsewhere the system sizes sheets.
+    @ViewBuilder
+    func macSheetFrame(width: CGFloat = 520, height: CGFloat = 620) -> some View {
+        #if os(macOS)
+        frame(minWidth: 460, idealWidth: width, minHeight: 480, idealHeight: height)
+        #else
+        self
+        #endif
+    }
+
+    /// Escape for a close button on the Mac and iPad keyboards. Not on tvOS,
+    /// which has no keyboard shortcuts (its Menu button already goes back).
+    @ViewBuilder
+    func escapeCloses() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        keyboardShortcut(.cancelAction)
+        #endif
+    }
+
+    /// A control in a Vision Pro toolbar. The app's tint fills a glass
+    /// ornament's menu button, and the icon drew in the same colour, a blank
+    /// pill; there the system's own colours. Elsewhere the app tint is right.
+    @ViewBuilder
+    func ornamentTint() -> some View {
+        #if os(visionOS)
+        tint(nil)
+        #else
+        self
+        #endif
+    }
+
     /// A button in a list. tvOS lifts a focused row onto a white plate, and
     /// the chart's own text colours (pale by night) vanish on it; there the
     /// row draws its own focus instead. Elsewhere the system row is right.
@@ -137,12 +185,53 @@ nonisolated enum Metrics {
     /// Clock and counts in the game header, read from the sofa.
     static let headerNumber: CGFloat = 34
     static let isTelevision = true
+    /// Fixed sizes (numbers in lists) grow by this on a television, which
+    /// has no Dynamic Type to grow them.
+    static let typeScale: CGFloat = 1.75
     #elseif os(visionOS)
     static let headerNumber: CGFloat = 22
     static let isTelevision = false
+    static let typeScale: CGFloat = 1
     #else
     static let headerNumber: CGFloat = 17
     static let isTelevision = false
+    static let typeScale: CGFloat = 1
+    #endif
+
+    /// The smallest control: Apple's 60pt for look-and-pinch on Vision Pro,
+    /// 44pt elsewhere.
+    #if os(visionOS)
+    static let minTarget: CGFloat = 60
+    #else
+    static let minTarget: CGFloat = 44
+    #endif
+
+    /// A fixed size, grown on a television.
+    static func scaled(_ size: CGFloat) -> CGFloat { size * typeScale }
+}
+
+/// A game tool that cannot act now (Undo with nothing to undo). `textSoft`
+/// on paper; on Vision Pro's glass the system dims a disabled control again,
+/// and textSoft under that all but vanished, so the full text colour there.
+nonisolated enum ToolColour {
+    #if os(visionOS)
+    static var disabled: Color { Theme.text }
+    #else
+    static var disabled: Color { Theme.textSoft }
+    #endif
+}
+
+/// How the player marks a cell, for the rules chapter's first card: a finger
+/// (iPhone, iPad, a pinch on Vision Pro), a pointer, or a remote's Select.
+nonisolated enum BoardInput {
+    case touch, pointer, remote
+
+    #if os(tvOS)
+    static let current = BoardInput.remote
+    #elseif os(macOS)
+    static let current = BoardInput.pointer
+    #else
+    static let current = BoardInput.touch
     #endif
 }
 

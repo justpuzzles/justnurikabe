@@ -25,7 +25,7 @@ nonisolated enum TechniqueContent {
             [
                 "Every cell is either land or sea. You paint the sea; the land is what's left.",
                 "Each number sits on an island: a group of land cells joined side by side. The number is the island's size, counting the number's own cell.",
-                "Tap a cell once to paint it sea. Tap again to leave a dot, meaning \"this is land, I'm sure.\" A third tap clears it. You can also drag to paint several cells.",
+                markingCard,
             ]
         case .oneNumber:
             [
@@ -47,6 +47,19 @@ nonisolated enum TechniqueContent {
                 "That's every rule. Numbers are island sizes, one number per island, no pools, one sea.",
                 "Now a whole board. Start with what is certain, and dot the land you're sure of so you can see the islands grow.",
             ]
+        }
+    }
+
+    /// How to mark a cell, in the words of the hand that does it. A remote
+    /// has no drag; a Mac has the keyboard as well as the pointer.
+    static var markingCard: String {
+        switch BoardInput.current {
+        case .touch:
+            "Tap a cell once to paint it sea. Tap again to leave a dot, meaning \"this is land, I'm sure.\" A third tap clears it. You can also drag to paint several cells."
+        case .pointer:
+            "Click a cell once to paint it sea. Click it again for a dot, meaning \"this is land, I'm sure.\" A third click empties it. Hold the button and sweep across cells to paint several in one go; the arrow keys, Space, S and D work as well."
+        case .remote:
+            "Move onto a cell and press Select to paint it sea. Press once more for a dot, meaning \"this is land, I'm sure.\" The third press leaves the cell empty again."
         }
     }
 

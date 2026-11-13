@@ -48,15 +48,25 @@ struct SettingsView: View {
                 Text("Every board has exactly one solution, and you can reach it by reasoning alone.")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSoft)
+                    .readableRow()
                 // Guideline 5.1.1(i): the privacy policy must be reachable
-                // inside the app, not only from the store listing.
+                // inside the app, not only from the store listing. A
+                // television cannot open a page, so it shows the addresses.
+                #if os(tvOS)
+                LabeledContent("Privacy policy", value: Self.address(Self.privacyPolicy))
+                    .readableRow()
+                LabeledContent("Help and contact", value: Self.address(Self.support))
+                    .readableRow()
+                #else
                 if let url = URL(string: Self.privacyPolicy) {
                     Link("Privacy policy", destination: url)
                 }
                 if let url = URL(string: Self.support) {
                     Link("Help and contact", destination: url)
                 }
+                #endif
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                    .readableRow()
             } header: {
                 Text("About").listHeaderText()
 }
@@ -65,5 +75,10 @@ struct SettingsView: View {
         .background(Theme.ground.ignoresSafeArea())
         .navigationTitle("Settings")
         .onAppear { entitlements.clearTransientState() }
+    }
+
+    /// An address as a person would type it: no scheme.
+    static func address(_ url: String) -> String {
+        url.replacingOccurrences(of: "https://", with: "")
     }
 }

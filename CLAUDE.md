@@ -60,12 +60,14 @@ positioning against the siblings in `docs/DESIGN.md`). Engineering notes:
 - **Mac, Apple TV and Vision Pro (branch `multiplatform`, 2026-11-12).** One
   target, `SDKROOT = auto`, as in Hashi and Kakuro. Platform differences go
   through `Design/PlatformSeams.swift` (inline titles, list backgrounds,
-  `.tile`/`focusLift`, `listRowButton`, `bareButton`, `Metrics`, `VoiceOver`),
+  `.tile`/`focusLift`, `listRowButton`, `readableRow`, `bareButton`,
+  `macSheetFrame`, `ornamentTint`, `escapeCloses`, `Metrics` (`minTarget` 60 on
+  Vision Pro, `scaled` ×1.75 on TV), `BoardInput`, `ToolColour`, `VoiceOver`),
   never scattered `#if`s in views.
   - *Mac*: click and drag paint as on iPad; a light ring follows the pointer.
     Keys come from an `NSEvent` monitor (`Game/BoardKeys.swift`, never
-    SwiftUI focus): arrows move a cursor, Space/Return cycle, S sea, D or .
-    dot, Delete clear. Menu bar: Undo/Redo Mark (⌘Z/⇧⌘Z), Game › Hint (⇧⌘H)
+    SwiftUI focus; only the board's own window, never under a sheet): arrows move a cursor, Space/Return cycle, S sea, D or .
+    dot, Delete clear. Menu bar: Undo/Redo Mark (⌘Z/⇧⌘Z), Game › Hint (⇧⌘H) and Clear Board, no File › New Window,
     via `GameCommands` + `focusedSceneValue` (Mac only, `BoardActions`
     compared by flags). Window 1100×820, min 720×620. Sandboxed
     (`Nurikabe-macOS.entitlements`). `Theme` has an `NSColor` dynamic path.

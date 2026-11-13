@@ -167,7 +167,7 @@ final class EntitlementStore {
             purchaseState = isUnlocked
                 ? .idle
                 : .note("This Apple Account has no Just Nurikabe purchase to restore. If you paid with "
-                        + "another account, sign in with it and tap Restore again.")
+                        + "another account, sign in with it and \(InputVerb.press.lowercased()) Restore again.")
         } catch let error as StoreKitError where error.isUserCancelled {
             // Dismissing the password prompt is a choice, not a failure.
             purchaseState = .idle

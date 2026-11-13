@@ -23,10 +23,11 @@ struct StatsView: View {
                                 .font(.subheadline.weight(.semibold))
                         } else {
                             Text("\(count) of \(MasteryRules.threshold)")
-                                .numberFont(15)
+                                .numberFont(Metrics.scaled(15))
                                 .foregroundStyle(Theme.textSoft)
                         }
                     }
+                    .readableRow()
                 }
             } header: {
                 Text("Mastery").listHeaderText()
@@ -44,14 +45,16 @@ struct StatsView: View {
                                 Text("\(e.solved) solved").foregroundStyle(Theme.textSoft)
                                 if let best = e.bestSeconds {
                                     Text("best \(GameView.clock(best))")
-                                        .numberFont(15)
+                                        .numberFont(Metrics.scaled(15))
                                         .foregroundStyle(Theme.text)
                                 }
                             }
+                            .readableRow()
                         }
                     }
                     if Difficulty.allCases.allSatisfy({ progress.entry(size: size, grade: $0).solved == 0 }) {
                         Text("Nothing solved yet.").foregroundStyle(Theme.textSoft)
+                            .readableRow()
                     }
                 } header: {
                     Text(TechniqueContent.name(size)).listHeaderText()
@@ -67,7 +70,8 @@ struct StatsView: View {
         HStack {
             Text(label).foregroundStyle(Theme.text)
             Spacer()
-            Text(value).numberFont(17).foregroundStyle(Theme.text)
+            Text(value).numberFont(Metrics.scaled(17)).foregroundStyle(Theme.text)
         }
+        .readableRow()
     }
 }

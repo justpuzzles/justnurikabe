@@ -406,6 +406,7 @@ struct NewBoardSheet: View {
                                 if tier == t { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
                             }
                         }
+                        .listRowButton()
                         // The checkmark is drawn, not spoken: say which is chosen.
                         .accessibilityAddTraits(tier == t ? .isSelected : [])
                         .accessibilityIdentifier("tier-\(t.rawValue)")
@@ -415,29 +416,42 @@ struct NewBoardSheet: View {
                 } footer: {
                     if size == .ten { Text("10×10 boards start at Sharp: at this size, easier boards are rare.").listHeaderText() }
                 }
+                // A television has no sheet toolbar to reach (a toolbar is a
+                // focus trap there, and Menu already cancels): Start is the
+                // form's last row, under the difficulty.
+                if Metrics.isTelevision {
+                    Section {
+                        startButton.listRowButton()
+                    }
+                }
             }
             .navigationTitle("New board")
             .inlineNavigationTitle()
+            #if !os(tvOS)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 // In the toolbar, not the form: at the sheet's medium height
                 // a form button sits below the fold.
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Start") {
-                        if FeatureGate.isBoardSizeAvailable(size, unlocked: entitlements.isUnlocked) {
-                            onStart(size, tier)
-                        } else {
-                            dismiss()
-                            paywall.present(.largeBoards)
-                        }
-                    }
-                    .fontWeight(.semibold)
-                    .accessibilityIdentifier("startBoard")
-                }
+                ToolbarItem(placement: .confirmationAction) { startButton }
             }
+            #endif
             .onChange(of: size) { _, s in if !s.tiers.contains(tier) { tier = s.tiers[0] } }
         }
+        .macSheetFrame(width: 480, height: 560)
+    }
+
+    private var startButton: some View {
+        Button("Start") {
+            if FeatureGate.isBoardSizeAvailable(size, unlocked: entitlements.isUnlocked) {
+                onStart(size, tier)
+            } else {
+                dismiss()
+                paywall.present(.largeBoards)
+            }
+        }
+        .fontWeight(.semibold)
+        .accessibilityIdentifier("startBoard")
     }
 }
