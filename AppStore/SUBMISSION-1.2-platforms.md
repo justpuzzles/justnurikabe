@@ -38,3 +38,10 @@ Staged 2026-11-12. iOS is separate: 1.1 is live, iOS 1.2 is not uploaded.
 2. Submit each platform (web, or `PATCH reviewSubmissions/<id>`
    `{"attributes":{"submitted":true}}`).
 3. Merge `multiplatform` into `main`.
+
+## 2026-11-13 (later): build 1.2 (6) attached
+
+Adds the purchase-refresh ticket from Kakuro 1.2 and `.tile` = `.plain` on
+iOS. Attached on Mac (735eab11), TV (e7c10edc), Vision (e0b5c0b5); build 5
+stays unattached. Mac and TV drafts still READY_FOR_REVIEW; Vision still
+blocked on `hasHighMotionLabel` (web).
