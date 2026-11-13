@@ -87,6 +87,7 @@ struct GameView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .ornamentTint()
                 .accessibilityLabel("More")
             }
         }
@@ -96,7 +97,8 @@ struct GameView: View {
         .focusedSceneValue(\.boardActions, BoardActions(
             canUndo: game.canUndo, undo: { game.undo(); save() },
             canRedo: game.canRedo, redo: { game.redo(); save() },
-            canHint: !game.isSolved, hint: askHint))
+            canHint: !game.isSolved, hint: askHint,
+            canClear: !game.isSolved, clear: { game.restart(); save() }))
         #endif
         .onAppear {
             game.resumeClock()
@@ -282,14 +284,14 @@ struct GameView: View {
                 Image(systemName: symbol).font(.title3)
                 Text(label).font(.caption)
             }
-            .frame(minWidth: 56, minHeight: 44)
+            .frame(minWidth: 56, minHeight: Metrics.minTarget)
             #endif
         }
         .bareButton()
         .disabled(!enabled)
         // textSoft, not faded further: a disabled tool still has to be
         // readable (the audit measured 0.5 × textSoft at 2.3–3.1:1).
-        .foregroundStyle(enabled ? Theme.text : Theme.textSoft)
+        .foregroundStyle(enabled ? Theme.text : ToolColour.disabled)
     }
 
     private func hintCard(_ hint: HintState) -> some View {
@@ -328,10 +330,11 @@ struct GameView: View {
         .overlay(alignment: .topTrailing) {
             Button { game.dismissHint() } label: {
                 Image(systemName: "xmark").font(.caption.weight(.bold))
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: Metrics.minTarget, minHeight: Metrics.minTarget)
                     .contentShape(Rectangle())
             }
             .bareButton()
+            .escapeCloses()
             .foregroundStyle(Theme.textSoft)
             .accessibilityLabel("Close hint")
         }
@@ -433,7 +436,7 @@ struct GameView: View {
         .padding(.vertical, 6)
         .foregroundStyle(Theme.text)
         .background(justMastered ? Theme.ochre : Theme.ground, in: Capsule())
-        .frame(minHeight: 44)
+        .frame(minHeight: Metrics.minTarget)
         .contentShape(Rectangle())
         if FeatureGate.isLessonAvailable(t, unlocked: entitlements.isUnlocked) {
             NavigationLink(value: Route.lesson(t)) { label }

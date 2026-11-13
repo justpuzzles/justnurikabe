@@ -87,7 +87,7 @@ struct LearnPathView: View {
                     }
                 } label: {
                     Text("Continue: \(title(next))").font(.subheadline.weight(.semibold))
-                        .frame(minHeight: 44)
+                        .frame(minHeight: Metrics.minTarget)
                         .contentShape(Rectangle())
                 }
                 .tint(Theme.accent)

@@ -10,12 +10,15 @@ struct BoardActions: Equatable {
     var redo: () -> Void
     var canHint: Bool
     var hint: () -> Void
+    var canClear: Bool
+    var clear: () -> Void
 
     /// By the flags alone. The closures are new on every redraw, and a
     /// focused value that never compares equal is republished on every redraw
     /// (Numeriqo's board screen then never went idle).
     static func == (a: BoardActions, b: BoardActions) -> Bool {
         a.canUndo == b.canUndo && a.canRedo == b.canRedo && a.canHint == b.canHint
+            && a.canClear == b.canClear
     }
 }
 
@@ -25,12 +28,15 @@ extension FocusedValues {
 
 #if os(macOS)
 /// The Mac's menu bar: Undo and Redo replace the Edit menu's (there is no
-/// text to edit anywhere in the app), Hint gets a Game menu. ⇧⌘H, because ⌘H
-/// is the system's Hide.
+/// text to edit anywhere in the app), Hint and Clear Board get a Game menu.
+/// ⇧⌘H, because ⌘H is the system's Hide. Clear Board has no shortcut: it
+/// wipes the board and is one stray chord away from undoing an evening.
 struct GameCommands: Commands {
     @FocusedValue(\.boardActions) private var actions
 
     var body: some Commands {
+        // One chart, one window: two windows would share one save slot.
+        CommandGroup(replacing: .newItem) {}
         CommandGroup(replacing: .undoRedo) {
             Button("Undo Mark") { actions?.undo() }
                 .keyboardShortcut("z")
@@ -43,6 +49,9 @@ struct GameCommands: Commands {
             Button("Hint") { actions?.hint() }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
                 .disabled(!(actions?.canHint ?? false))
+            Divider()
+            Button("Clear Board") { actions?.clear() }
+                .disabled(!(actions?.canClear ?? false))
         }
     }
 }
