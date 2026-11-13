@@ -1,15 +1,20 @@
-# Just Nurikabe 1.2 (4): Mac, Apple TV, Vision Pro — first release
+# Just Nurikabe 1.2 (5): Mac, Apple TV, Vision Pro — first release
 
 Branch `multiplatform` (pushed to justpuzzles/justnurikabe, not merged).
 Staged 2026-11-12. iOS is separate: 1.1 is live, iOS 1.2 is not uploaded.
 
 | Platform | Version id | Build (delivery id) | Draft review submission | Gate |
 |---|---|---|---|---|
-| MAC_OS | 6f91a94a-c70e-4924-9c9d-f42d353e9d0c | 1.2 (4) ad7ddbb1-7676-4dec-a179-a773aed21889 | 00f9dcfe-70a8-4a01-b2e7-2c8ebc9800f6 | passed |
-| TV_OS | 80c3a17e-8dcd-4693-9f3a-1725b98f11a9 | 1.2 (4) 39c96369-82df-492b-80cc-fb0b214a4e79 | c6afb55c-3245-476b-a7eb-3434b89a9b4c | passed |
-| VISION_OS | a6c5a38a-4f8d-407b-b12c-b52dc133fe6e | 1.2 (4) 96584967-1ffd-4824-99d5-1411fabc4c0d | 86e30c0c-5b77-4b7c-b010-f204c9d51ab6 (empty) | **blocked**: `hasHighMotionLabel` |
+| MAC_OS | 6f91a94a-c70e-4924-9c9d-f42d353e9d0c | 1.2 (5) af66c7fd-e2d7-4308-a6ee-ab56285febca | 00f9dcfe-70a8-4a01-b2e7-2c8ebc9800f6 | passed |
+| TV_OS | 80c3a17e-8dcd-4693-9f3a-1725b98f11a9 | 1.2 (5) cf7f263f-87f5-441b-a4c3-7e8e8c243421 | c6afb55c-3245-476b-a7eb-3434b89a9b4c | passed |
+| VISION_OS | a6c5a38a-4f8d-407b-b12c-b52dc133fe6e | 1.2 (5) 33876e5c-bc10-4b51-aa68-5364ad7679c2 | 86e30c0c-5b77-4b7c-b010-f204c9d51ab6 (empty) | **blocked**: `hasHighMotionLabel` |
 
 ## Done
+
+- 2026-11-13: platform audit fixes (315fe63, 6489fc9, edb3241: TV rules card wording, scrolling
+  Statistics, Settings addresses as text, Vision toolbar tint and 60pt targets, Mac keys per window,
+  no app tint on TV) built as 1.2 (5), inspected, validated, uploaded, VALID, swapped in for build 4
+  on all three versions. Build 4 stays unattached.
 
 - The 1.0 placeholders renamed to 1.2, copyright, release after approval.
 - en-US listing from `AppStore/metadata/`, adjusted per platform: "click" on
