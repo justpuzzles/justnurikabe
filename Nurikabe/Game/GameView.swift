@@ -10,6 +10,7 @@ struct GameView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(EntitlementStore.self) private var entitlements
     @Environment(PaywallPresenter.self) private var paywall
+    @Environment(TodayClock.self) private var clock
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @State private var recorded = false
@@ -35,44 +36,33 @@ struct GameView: View {
 
     var body: some View {
         GeometryReader { geo in
-            if sizeClass == .regular && geo.size.width > geo.size.height {
-                // iPad landscape: the board on the left, sized by height; the
-                // talk (hints, finish) and the tools in a column beside it.
-                HStack(alignment: .top, spacing: 28) {
-                    VStack(spacing: 14) {
-                        header
-                        board
-                    }
-                    .frame(width: min(geo.size.height - 24, geo.size.width * 0.6))
-                    VStack(spacing: 14) {
-                        panel
-                        Spacer(minLength: 0)
-                        if !game.isSolved { toolbar }
-                    }
-                    .frame(maxWidth: Metrics.isTelevision ? 640 : 420)
-                    .padding(.top, 40)
+            // By the window's shape, never the device: an iPad in landscape,
+            // an iPhone Duo's inner display turned sideways, a wide Split
+            // View. One layout for every shape keeps the board, the card and
+            // the tools the same views through a turn, an open or a fold.
+            let wide = sizeClass == .regular && geo.size.width > geo.size.height
+            let fold = DuoFold.active(in: geo)
+            let roomy = sizeClass == .regular
+            DuoGameLayout(sideBySide: wide, fold: fold,
+                          boardCap: Metrics.isTelevision ? .infinity : (wide || fold != nil ? 900 : 760),
+                          columnMax: Metrics.isTelevision ? 640 : 420,
+                          margin: roomy ? 32 : 12,
+                          stackMax: roomy ? 760 : .infinity) {
+                header.duoRole(.header)
+                board.duoRole(.board)
+                panelArea(height: geo.size.height)
+                    .duoRole(.panel)
+                // The quiet card where there is room for it: beside the
+                // board, or below the fold.
+                if (wide || fold != nil) && !game.isSolved && !typeSize.isAccessibilitySize {
+                    sessionCard.duoRole(.session)
                 }
-                .padding(.horizontal, 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                VStack(spacing: 14) {
-                    header
-                    board
-                    // At accessibility sizes the hint and finish cards can be
-                    // taller than the screen; scrolling them keeps the board
-                    // and the tools in view.
-                    if typeSize.isAccessibilitySize {
-                        ScrollView { panel }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .frame(maxHeight: geo.size.height * 0.4)
-                    } else {
-                        panel
-                    }
-                    Spacer(minLength: 0)
-                    if !game.isSolved { toolbar }
+                if !game.isSolved {
+                    toolbar(roomy: roomy).duoRole(.controls)
                 }
-                .readableColumn(sizeClass == .regular ? 760 : .infinity)
             }
+            .animation(Motion.chrome, value: wide)
+            .animation(Motion.chrome, value: fold)
         }
         .padding(.vertical, 10)
         .background(Theme.ground.ignoresSafeArea())
@@ -153,7 +143,6 @@ struct GameView: View {
                 strokeCell = nil
             }
         }, onSet: { i, mark in assistiveSet(i, to: mark) })
-        .padding(.horizontal, 12)
         .animation(Motion.mark, value: game.marks)
         // Every rung: each tap of Hint swaps the card's words in place.
         .onChange(of: game.hint) { _, hint in
@@ -208,6 +197,20 @@ struct GameView: View {
         }
     }
 
+    /// The panel, scrolling at accessibility sizes, where the hint and
+    /// finish cards can be taller than the screen (or the column beside the
+    /// board); scrolling them keeps the board and the tools in view.
+    @ViewBuilder
+    private func panelArea(height: CGFloat) -> some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView { panel }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: height * 0.4)
+        } else {
+            panel
+        }
+    }
+
     /// What the game has to say: the finish card, a hint, or a broken rule.
     @ViewBuilder
     private var panel: some View {
@@ -239,24 +242,28 @@ struct GameView: View {
         .padding(.horizontal, 20)
     }
 
-    private var toolbar: some View {
+    private func toolbar(roomy: Bool) -> some View {
         #if os(tvOS)
         // Two by two, labels beside the icons: four system buttons in a row
         // were wider than the column and wrapped their words.
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible(), spacing: 24)],
-                  spacing: 24) { tools }
+                  spacing: 24) { tools(roomy: false) }
         #else
-        HStack(spacing: 28) { tools }
+        // On a regular-width screen (iPad, an iPhone Duo open) the tools are
+        // wide cards along the bottom edge, under both thumbs.
+        HStack(spacing: roomy ? 12 : 28) { tools(roomy: roomy) }
+            .padding(.horizontal, roomy ? 16 : 0)
             .padding(.bottom, 8)
+            .frame(maxWidth: .infinity)
         #endif
     }
 
     @ViewBuilder
-    private var tools: some View {
+    private func tools(roomy: Bool) -> some View {
         Group {
-            toolButton("Undo", "arrow.uturn.backward", enabled: game.canUndo) { game.undo(); save() }
-            toolButton("Redo", "arrow.uturn.forward", enabled: game.canRedo) { game.redo(); save() }
-            toolButton("Hint", "lightbulb", enabled: true, action: askHint)
+            toolButton("Undo", "arrow.uturn.backward", enabled: game.canUndo, roomy: roomy) { game.undo(); save() }
+            toolButton("Redo", "arrow.uturn.forward", enabled: game.canRedo, roomy: roomy) { game.redo(); save() }
+            toolButton("Hint", "lightbulb", enabled: true, roomy: roomy, action: askHint)
                 .accessibilityIdentifier("hintButton")
             #if os(tvOS)
             // The toolbar's More menu is not on a television (a toolbar is a
@@ -273,7 +280,7 @@ struct GameView: View {
         save()
     }
 
-    private func toolButton(_ label: String, _ symbol: String, enabled: Bool,
+    private func toolButton(_ label: String, _ symbol: String, enabled: Bool, roomy: Bool = false,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             #if os(tvOS)
@@ -285,6 +292,9 @@ struct GameView: View {
                 Text(label).font(.caption)
             }
             .frame(minWidth: 56, minHeight: Metrics.minTarget)
+            .frame(maxWidth: roomy ? .infinity : nil, minHeight: roomy ? 66 : nil)
+            .background(roomy ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
             #endif
         }
         .bareButton()
@@ -340,6 +350,39 @@ struct GameView: View {
         }
         .padding(.horizontal, 16)
         .transition(.opacity)
+    }
+
+    /// The quiet card beside the board (or below a fold): the best time at
+    /// this size and grade, today's chart, the next lesson on the path.
+    private var sessionCard: some View {
+        let best = progress.entry(size: game.size, grade: game.grade).bestSeconds
+        let nextLesson = Technique.allCases.first { !progress.completedLessons.contains($0) }
+        return VStack(spacing: 0) {
+            sessionRow("Best \(TechniqueContent.name(game.size)) \(TechniqueContent.name(game.grade).lowercased())",
+                       best.map { Self.clock($0) } ?? "none yet")
+            Divider().overlay(Theme.textSoft.opacity(0.25))
+            sessionRow("Today's chart", progress.isDailySolved(clock.today) ? "charted" : "open")
+            if let nextLesson {
+                Divider().overlay(Theme.textSoft.opacity(0.25))
+                sessionRow("Next lesson", TechniqueContent.name(nextLesson))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.textSoft.opacity(0.3)))
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func sessionRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(Theme.textSoft)
+            Spacer(minLength: 12)
+            Text(value).fontWeight(.semibold).foregroundStyle(Theme.text)
+                .multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 11)
     }
 
     private func ladderFooter(_ text: String) -> some View {
@@ -499,7 +542,7 @@ struct GameView: View {
     /// or place the last cell to reach the finish card.
     private func stageScreenshot() {
         switch ScreenshotScene.current {
-        case .hint?:
+        case .hint?, .duo?:
             for _ in 0..<3 { game.advanceHint(policy: .full) }
         case .win?:
             // A beat after the screen settles, so the flood can be watched

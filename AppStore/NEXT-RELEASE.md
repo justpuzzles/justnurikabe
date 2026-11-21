@@ -16,3 +16,13 @@ In the next release, once the app's page exists at justpuzzles.app/nurikabe/
 - [ ] After that release is live: turn kkai/justnurikabe's gh-pages into
       redirects to the new pages (old binaries keep their links), then
       archive kkai/justnurikabe.
+
+# 1.3: iPhone Duo (branch `duo`, draft 2026-11-21)
+
+Version 1.3 (build 7) on iPhone and iPad. Not uploaded.
+Screenshots: `AppStore/screenshots/duo/` (inner 2007×2853, outer 1398×2034).
+
+What's New (draft):
+
+> Made for iPhone Duo. Open it and the chart spreads out: in portrait the board fills the top with your tools along the bottom edge; turned sideways, the hint and a small card with your best time, today's chart and your next lesson sit beside the board. Fold it like a book or stand it on a table and the board moves clear of the fold. Close it mid-game and you carry on on the outside screen, exactly where you were.
+

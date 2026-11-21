@@ -12,6 +12,15 @@ size asserted:
     AppStore/screenshots/iphone-65/NN-appearance-scene.png   1242×2688  APP_IPHONE_65
     AppStore/screenshots/ipad/NN-appearance-scene.png        2048×2732  APP_IPAD_PRO_3GEN_129
 
+iPhone Duo (iOS 27.1 simulator), one shot per display, light only:
+
+    python3 AppStore/capture_screenshots.py --duo <udid>
+
+    AppStore/screenshots/duo/inner-duo.png    2007×2853  inner display, flat, portrait
+    AppStore/screenshots/duo/outer-hint.png   1398×2034  outer display (device closed)
+
+The simulator is posed by ../../studio/duo/tools (duo_capture.py, duo-pose.sh).
+
 Names sort light first (01–05) then dark (06–10); ASC shows them in upload
 order, and a set holds at most 10. Never use the 6.9" (APP_IPHONE_67) type:
 the API accepts it but App Store Connect never displays it.
@@ -41,7 +50,25 @@ def build(udid):
     return os.path.join(DERIVED, "Build/Products/Debug-iphonesimulator/Nurikabe.app")
 
 
+DUO_SHOTS = [  # (pose, launch args, file) — ../../studio/duo/tools/duo_capture.py
+    ("portrait", ["-uiTestResetState", "-NurikabeScreenshotScene", "duo"], "inner-duo.png"),
+    ("close", ["-uiTestResetState", "-NurikabeScreenshotScene", "hint"], "outer-hint.png"),
+]
+
+
+def capture_duo(udid):
+    sys.path.insert(0, os.path.join(ROOT, "..", "..", "studio", "duo", "tools"))
+    from duo_capture import capture
+    app = build(udid)
+    problems = capture(udid, BUNDLE, app, os.path.join(ROOT, "AppStore/screenshots/duo"), DUO_SHOTS)
+    for p in problems:
+        print("PROBLEM", p)
+    return 1 if problems else 0
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--duo":
+        return capture_duo(sys.argv[2])
     problems = []
     for folder, udid, size in DEVICES:
         out = os.path.join(ROOT, "AppStore/screenshots", folder)

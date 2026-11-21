@@ -7,6 +7,8 @@ import Foundation
 enum ScreenshotScene: String, CaseIterable {
     /// A game with the hint ladder on its argument rung.
     case hint
+    /// The hint scene on a 10×10 chart, for the iPhone Duo's inner display.
+    case duo
     /// A technique lesson's worked example.
     case lesson
     /// The learning path, part done, with seals.
@@ -29,7 +31,7 @@ enum ScreenshotScene: String, CaseIterable {
     /// The navigation path the scene opens on.
     var initialPath: [Route] {
         switch self {
-        case .hint, .win: [.play(.resume)]
+        case .hint, .duo, .win: [.play(.resume)]
         case .lesson: [.learn, .lesson(.islandEscape)]
         case .path: [.learn]
         case .home: []
@@ -53,10 +55,11 @@ enum ScreenshotScene: String, CaseIterable {
             progress.recordSolve(kind: .daily(yesterday.adding(days: -back)), grade: .steady,
                                  size: .seven, seconds: 260, hintsUsed: 0)
         }
-        guard self == .hint || self == .win || self == .home else { return }
+        guard self == .hint || self == .duo || self == .win || self == .home else { return }
+        let size: BoardSize = self == .duo ? .ten : .seven
         // The baked 7×7: instant even in an unoptimized Debug build, where
         // generating a fresh board during launch outlasted the capture wait.
-        let result = BakedPuzzles.result(size: .seven)
+        let result = BakedPuzzles.result(size: size)
         let puzzle = result.puzzle
         var marks = puzzle.initialMarks
         let grid = puzzle.grid
@@ -76,7 +79,7 @@ enum ScreenshotScene: String, CaseIterable {
                 LogicalSolver.apply(step, to: &marks, grid: grid)
             }
         }
-        progress.saveGame(SavedGame(kind: .random(size: .seven, tier: result.grade), puzzle: puzzle,
+        progress.saveGame(SavedGame(kind: .random(size: size, tier: result.grade), puzzle: puzzle,
                                     grade: result.grade, marks: marks, elapsed: 214, hintsUsed: 0))
     }
 }
