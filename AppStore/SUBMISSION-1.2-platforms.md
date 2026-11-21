@@ -45,3 +45,7 @@ Adds the purchase-refresh ticket from Kakuro 1.2 and `.tile` = `.plain` on
 iOS. Attached on Mac (735eab11), TV (e7c10edc), Vision (e0b5c0b5); build 5
 stays unattached. Mac and TV drafts still READY_FOR_REVIEW; Vision still
 blocked on `hasHighMotionLabel` (web).
+
+## 2026-11-21: Mac and Apple TV submitted
+
+Mac and TV drafts submitted 2026-11-21 (WAITING_FOR_REVIEW).
