@@ -16,8 +16,8 @@ iPhone Duo (iOS 27.1 simulator), one shot per display, light only:
 
     python3 AppStore/capture_screenshots.py --duo <udid>
 
-    AppStore/screenshots/duo/inner-duo.png    2007×2853  inner display, flat, portrait
-    AppStore/screenshots/duo/outer-hint.png   1398×2034  outer display (device closed)
+    AppStore/screenshots/duo-upload/NN-inner-{light,dark}-duo.png  2007×2853  inner display, flat, portrait
+    AppStore/screenshots/duo-upload/NN-outer-{light,dark}-hint.png 1398×2034  outer display (device closed)
 
 The simulator is posed by ../../studio/duo/tools (duo_capture.py, duo-pose.sh).
 
@@ -50,9 +50,13 @@ def build(udid):
     return os.path.join(DERIVED, "Build/Products/Debug-iphonesimulator/Nurikabe.app")
 
 
-DUO_SHOTS = [  # (pose, launch args, file) — ../../studio/duo/tools/duo_capture.py
-    ("portrait", ["-uiTestResetState", "-NurikabeScreenshotScene", "duo"], "inner-duo.png"),
-    ("close", ["-uiTestResetState", "-NurikabeScreenshotScene", "hint"], "outer-hint.png"),
+_DUO = ["-uiTestResetState", "-NurikabeScreenshotScene", "duo"]
+_HINT = ["-uiTestResetState", "-NurikabeScreenshotScene", "hint"]
+DUO_SHOTS = [  # (pose, launch args, file, appearance): ../../studio/duo/tools/duo_capture.py
+    ("portrait", _DUO, "01-inner-light-duo.png", "light"),
+    ("close", _HINT, "02-outer-light-hint.png", "light"),
+    ("portrait", _DUO, "03-inner-dark-duo.png", "dark"),
+    ("close", _HINT, "04-outer-dark-hint.png", "dark"),
 ]
 
 
@@ -60,7 +64,7 @@ def capture_duo(udid):
     sys.path.insert(0, os.path.join(ROOT, "..", "..", "studio", "duo", "tools"))
     from duo_capture import capture
     app = build(udid)
-    problems = capture(udid, BUNDLE, app, os.path.join(ROOT, "AppStore/screenshots/duo"), DUO_SHOTS)
+    problems = capture(udid, BUNDLE, app, os.path.join(ROOT, "AppStore/screenshots/duo-upload"), DUO_SHOTS)
     for p in problems:
         print("PROBLEM", p)
     return 1 if problems else 0
