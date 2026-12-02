@@ -17,6 +17,10 @@ enum ScreenshotScene: String, CaseIterable {
     case home
     /// The finish card with the technique recap.
     case win
+    /// A game with a trial open: pencil marks over the chart (1.3).
+    case trial
+    /// The past dailies list (1.3).
+    case archive
 
     static var current: ScreenshotScene? {
         #if DEBUG
@@ -31,7 +35,8 @@ enum ScreenshotScene: String, CaseIterable {
     /// The navigation path the scene opens on.
     var initialPath: [Route] {
         switch self {
-        case .hint, .duo, .win: [.play(.resume)]
+        case .hint, .duo, .win, .trial: [.play(.resume)]
+        case .archive: [.dailyArchive]
         case .lesson: [.learn, .lesson(.islandEscape)]
         case .path: [.learn]
         case .home: []
@@ -55,7 +60,7 @@ enum ScreenshotScene: String, CaseIterable {
             progress.recordSolve(kind: .daily(yesterday.adding(days: -back)), grade: .steady,
                                  size: .seven, seconds: 260, hintsUsed: 0)
         }
-        guard self == .hint || self == .duo || self == .win || self == .home else { return }
+        guard self == .hint || self == .duo || self == .win || self == .home || self == .trial else { return }
         let size: BoardSize = self == .duo ? .ten : .seven
         // The baked 7×7: instant even in an unoptimized Debug build, where
         // generating a fresh board during launch outlasted the capture wait.
@@ -79,7 +84,22 @@ enum ScreenshotScene: String, CaseIterable {
                 LogicalSolver.apply(step, to: &marks, grid: grid)
             }
         }
+        var trial: TrialSession<[Mark]>? = nil
+        var undo: [[Mark]]? = nil
+        if self == .trial {
+            // Pencil: the next four steps of the solve, laid as a trial.
+            let base = marks
+            var applied = 0
+            for step in result.trace where applied < 4 {
+                var next = marks
+                LogicalSolver.apply(step, to: &next, grid: grid)
+                if next != marks { marks = next; applied += 1 }
+            }
+            trial = TrialSession(base: base, undoDepth: 0)
+            undo = [base]
+        }
         progress.saveGame(SavedGame(kind: .random(size: size, tier: result.grade), puzzle: puzzle,
-                                    grade: result.grade, marks: marks, elapsed: 214, hintsUsed: 0))
+                                    grade: result.grade, marks: marks, elapsed: 214, hintsUsed: 0,
+                                    undo: undo, trial: trial))
     }
 }
