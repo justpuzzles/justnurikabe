@@ -35,6 +35,9 @@ struct BoardView: View {
     /// while playing, and on every lesson board).
     var flood: SeaFlood? = nil
     var onStroke: (StrokeEvent) -> Void = { _ in }
+    /// ⌘Z, ⇧⌘Z and ⇧⌘H from an iPad keyboard; returns whether it acted. Nil
+    /// (lesson boards) takes none.
+    var onCommand: ((BoardKey) -> Bool)? = nil
     /// VoiceOver, Switch Control and Voice Control: "Sea", "Dot", "Clear" on a
     /// cell, without cycling. Nil (lesson boards) offers none, so a lesson's
     /// own input handling can't be walked around.
@@ -46,7 +49,7 @@ struct BoardView: View {
     /// cursor.
     @FocusState private var focused: Int?
     #endif
-    #if os(macOS)
+    #if os(macOS) || os(iOS)
     /// The cell under the pointer (a light ring) and the keyboard's cursor.
     @State private var hovered: Int?
     @State private var cursor: Int?
@@ -73,7 +76,7 @@ struct BoardView: View {
             .contentShape(Rectangle())
             .gesture(interactive ? strokeGesture(cell: cell) : nil)
             #endif
-            #if os(macOS)
+            #if os(macOS) || os(iOS)
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let point): hovered = index(at: point, cell: cell)
@@ -81,7 +84,7 @@ struct BoardView: View {
                 }
             }
             .overlay(alignment: .topLeading) { pointerRings(cell: cell) }
-            .macBoardKeys { key in handle(key) }
+            .boardKeys(enabled: interactive) { key in handle(key) }
             #endif
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -203,7 +206,7 @@ struct BoardView: View {
     }
     #endif
 
-    #if os(macOS)
+    #if os(macOS) || os(iOS)
     /// A light ring under the pointer, a firm one on the keyboard's cursor.
     @ViewBuilder
     private func pointerRings(cell: CGFloat) -> some View {
@@ -243,6 +246,9 @@ struct BoardView: View {
             guard let onSet, let i = cursor ?? hovered, puzzle.clueIndexAt[i] < 0 else { return false }
             cursor = i
             onSet(i, mark)
+        // iPhone and iPad only; the Mac's menu bar has these.
+        case .undo, .redo, .hint:
+            return onCommand?(key) ?? false
         }
         return true
     }

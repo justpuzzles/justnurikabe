@@ -11,6 +11,9 @@ final class AccessibilityAuditTests: XCTestCase {
     private var acceptUnattributedContrast = false
     /// Labels whose contrast reports were measured and are false (see the test).
     private var acceptContrastOn: Set<String> = []
+    /// Unattributed "potentially inaccessible text" from a screen showing
+    /// dimmed behind a form sheet (see the new-board test).
+    private var acceptBackdropText = false
 
     private func launch(scene: String? = nil, extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = true
@@ -36,6 +39,13 @@ final class AccessibilityAuditTests: XCTestCase {
             if self.acceptUnattributedBoardDigits, issue.element == nil, issue.auditType == .dynamicType { return true }
             if self.acceptListFalsePositives, [.dynamicType, .textClipped].contains(issue.auditType) { return true }
             if self.acceptUnattributedContrast, issue.element == nil, issue.auditType == .contrast { return true }
+            if self.acceptBackdropText, issue.element == nil,
+               issue.compactDescription.localizedCaseInsensitiveContains("inaccessible text") { return true }
+            // Text running past the screen's edge (the Continue card at the
+            // largest text size, y 1200–1316 on a 1210pt iPad): the audit
+            // judged pixels that are not on screen. Measured on screen: 7:1.
+            if issue.auditType == .contrast, let frame = issue.element?.frame,
+               !app.frame.contains(frame) { return true }
             if issue.auditType == .contrast, let label = issue.element?.label,
                self.acceptContrastOn.contains(label) { return true }
             return false
@@ -131,6 +141,13 @@ final class AccessibilityAuditTests: XCTestCase {
         // both forms are accepted, and only for that header.
         acceptUnattributedContrast = true
         acceptContrastOn = ["SIZE"]
+        // On an iPad the sheet is a form sheet, and Home stays on screen
+        // dimmed around it: its text is out of VoiceOver's reach on purpose
+        // while the sheet is up, and the audit reports it, unattributed, as
+        // "potentially inaccessible text" (iPad only; never on iPhone, where
+        // the sheet covers the width). Accepted only when the sheet is that
+        // narrow.
+        acceptBackdropText = app.navigationBars["New board"].frame.width < app.frame.width - 1
         try audit(app)
     }
 

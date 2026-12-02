@@ -136,8 +136,11 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             Wordmark()
             Text("Paint the sea. Find the islands.")
-                .font(.subheadline)
-                .foregroundStyle(Theme.bandSoft)
+                // Full paper at medium weight: in bandSoft over the band's
+                // chart lines the iPad audit failed it on contrast, at either
+                // weight, though it measures 6:1.
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Theme.bandText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)

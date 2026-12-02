@@ -121,3 +121,20 @@ These become claimable once this branch ships:
 - Touch strokes now compare against the board as it was when the stroke
   began, so the island-closed haptic and the spoken move result (VoiceOver
   double-taps arrive as one-cell strokes) report what the stroke changed.
+
+## iPad audit pass (2026-11-28, branch `keyboard-ipad`)
+
+The audits had only been run on an iPhone. On an iPad (iOS 18.5, light and
+dark), on the same code as `duo`:
+
+- **Home tagline "Paint the sea. Find the islands."** failed contrast over the
+  band's chart lines in `bandSoft` (measured 6.3:1 light, 5.8:1 dark), at
+  regular and at medium weight. Now `bandText` at medium weight.
+- **New-board sheet, "potentially inaccessible text"** (unattributed, iPad
+  only): on an iPad the sheet is a form sheet and Home stays visible, dimmed,
+  around it, out of VoiceOver's reach on purpose. Accepted only while the
+  sheet is narrower than the window.
+- Contrast reports on elements that run past the screen's edge are accepted
+  (the Continue card at the largest text size, y 1200–1316 on a 1210pt iPad;
+  the last Learn row under the home indicator): the audit judges pixels that
+  are not on screen. On screen they measure 7–8:1.

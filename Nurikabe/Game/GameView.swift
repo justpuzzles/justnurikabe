@@ -142,7 +142,7 @@ struct GameView: View {
                 }
                 strokeCell = nil
             }
-        }, onSet: { i, mark in assistiveSet(i, to: mark) })
+        }, onCommand: { keyCommand($0) }, onSet: { i, mark in assistiveSet(i, to: mark) })
         .animation(Motion.mark, value: game.marks)
         // Every rung: each tap of Hint swaps the card's words in place.
         .onChange(of: game.hint) { _, hint in
@@ -273,6 +273,25 @@ struct GameView: View {
             }
             #endif
         }
+    }
+
+    /// ⌘Z, ⇧⌘Z and ⇧⌘H from an iPad keyboard, under the same conditions as
+    /// the buttons (and the Mac's menu items).
+    private func keyCommand(_ key: BoardKey) -> Bool {
+        switch key {
+        case .undo:
+            guard game.canUndo else { return false }
+            game.undo(); save()
+        case .redo:
+            guard game.canRedo else { return false }
+            game.redo(); save()
+        case .hint:
+            guard !game.isSolved else { return false }
+            askHint()
+        default:
+            return false
+        }
+        return true
     }
 
     private func askHint() {
