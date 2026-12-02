@@ -12,6 +12,8 @@ nonisolated enum Route: Hashable {
     case learn
     case rule(RuleStep)
     case lesson(Technique)
+    /// Every past daily (1.3).
+    case dailyArchive
     case stats
     case settings
 }

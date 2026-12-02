@@ -5,6 +5,8 @@ nonisolated enum PaidFeature: String, CaseIterable, Sendable, Identifiable {
     case advancedLessons
     case largeBoards
     case teachingHints
+    case trialMode
+    case dailyArchive
 
     var id: String { rawValue }
 
@@ -16,6 +18,8 @@ nonisolated enum PaidFeature: String, CaseIterable, Sendable, Identifiable {
         case .advancedLessons: "The deep water"
         case .largeBoards: "Ten by ten"
         case .teachingHints: "Hints that explain"
+        case .trialMode: "Mark it in pencil"
+        case .dailyArchive: "Every past daily"
         }
     }
 
@@ -27,6 +31,10 @@ nonisolated enum PaidFeature: String, CaseIterable, Sendable, Identifiable {
             "The 10×10 board, where more islands are in play at once and deductions run in longer chains."
         case .teachingHints:
             "During a game, the hint names the argument and draws it on your board, instead of only pointing out a mistake."
+        case .trialMode:
+            "Unsure whether a cell is sea? Try it in pencil and follow where it leads. Keep the marks if the chart holds, or erase every pencil mark at once if it runs aground."
+        case .dailyArchive:
+            "Every daily since Just Nurikabe began, each with the technique it is graded for and your time beside the ones you solved."
         }
     }
 }
@@ -71,4 +79,11 @@ nonisolated enum FeatureGate {
     static func hintPolicy(unlocked: Bool) -> HintPolicy {
         unlocked ? .full : .errorsOnly
     }
+
+    /// Pencil marks (trial mode, 1.3). Every board is solvable without one,
+    /// so the free game never needs it.
+    static func isTrialAvailable(unlocked: Bool) -> Bool { unlocked }
+
+    /// Past dailies (1.3). Today's daily stays free.
+    static func isDailyArchiveAvailable(unlocked: Bool) -> Bool { unlocked }
 }

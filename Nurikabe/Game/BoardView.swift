@@ -34,6 +34,9 @@ struct BoardView: View {
     /// The solved board's sea flooding in, then its islands lifting (nil
     /// while playing, and on every lesson board).
     var flood: SeaFlood? = nil
+    /// Trial mode (1.3): cells marked since the trial began, drawn in pencil
+    /// (hatched sea, hollow dots) until kept or discarded.
+    var tentative: Set<Int> = []
     var onStroke: (StrokeEvent) -> Void = { _ in }
     /// ⌘Z, ⇧⌘Z and ⇧⌘H from an iPad keyboard; returns whether it acted. Nil
     /// (lesson boards) takes none.
@@ -44,6 +47,10 @@ struct BoardView: View {
     var onSet: ((Int, Mark) -> Void)? = nil
 
     @State private var lastIndex: Int?
+    /// True while a drag is down. Unlike `lastIndex` it resets when the
+    /// system cancels the drag (Control Center, a call), which never sends
+    /// `onEnded`; 1.2 then carried the dead stroke into the next touch.
+    @GestureState private var stroking = false
     #if os(tvOS)
     /// The remote has no pointer: one focus stop per cell, and focus is the
     /// cursor.
@@ -75,6 +82,11 @@ struct BoardView: View {
             #endif
             .contentShape(Rectangle())
             .gesture(interactive ? strokeGesture(cell: cell) : nil)
+            .onChange(of: stroking) { _, down in
+                guard !down, lastIndex != nil else { return }
+                lastIndex = nil
+                onStroke(.end)
+            }
             #endif
             #if os(macOS) || os(iOS)
             .onContinuousHover { phase in
@@ -257,6 +269,7 @@ struct BoardView: View {
     #if !os(tvOS)
     private func strokeGesture(cell: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .updating($stroking) { _, down, _ in down = true }
             .onChanged { value in
                 guard let index = index(at: value.location, cell: cell) else { return }
                 if lastIndex == nil {
@@ -293,7 +306,25 @@ struct BoardView: View {
         // Paper, then sea.
         context.fill(Path(full), with: .color(Theme.land))
         for i in marks.indices where marks[i] == .sea {
-            context.fill(Path(rect(i)), with: .color(Theme.sea))
+            if tentative.contains(i) {
+                // Pencilled sea: half the ink, with a hatch, so a guess reads
+                // apart from the chart without a new colour.
+                let r = rect(i)
+                context.fill(Path(r), with: .color(Theme.sea.opacity(0.42)))
+                var hatch = Path()
+                let step = max(4, cell / 5)
+                var x = -r.height
+                while x < r.width {
+                    hatch.move(to: CGPoint(x: r.minX + x, y: r.maxY))
+                    hatch.addLine(to: CGPoint(x: r.minX + x + r.height, y: r.minY))
+                    x += step
+                }
+                var clipped = context
+                clipped.clip(to: Path(r))
+                clipped.stroke(hatch, with: .color(Theme.sea), lineWidth: max(1, cell * 0.035))
+            } else {
+                context.fill(Path(rect(i)), with: .color(Theme.sea))
+            }
         }
 
         // Washes: broken rules, then the argument's region.
@@ -328,7 +359,14 @@ struct BoardView: View {
             } else if marks[i] == .land {
                 let dot = CGRect(x: r.midX - dotRadius, y: r.midY - dotRadius,
                                  width: dotRadius * 2, height: dotRadius * 2)
-                context.fill(Path(ellipseIn: dot), with: .color(Theme.numeral))
+                if tentative.contains(i) {
+                    // A pencilled dot is a ring, not a filled dot.
+                    let ring = dot.insetBy(dx: -dotRadius * 0.35, dy: -dotRadius * 0.35)
+                    context.stroke(Path(ellipseIn: ring), with: .color(Theme.numeral),
+                                   lineWidth: max(1.5, cell * 0.035))
+                } else {
+                    context.fill(Path(ellipseIn: dot), with: .color(Theme.numeral))
+                }
             }
         }
 

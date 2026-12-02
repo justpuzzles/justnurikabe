@@ -296,6 +296,10 @@ struct HomeView: View {
             }
             .accessibilityIdentifier("learnCard")
         }
+        slimRow(symbol: "calendar", title: "Past dailies", detail: "Every chart so far") {
+            path.append(.dailyArchive)
+        }
+        .accessibilityIdentifier("archiveCard")
         #if os(tvOS)
         slimRow(symbol: "chart.bar", title: "Statistics", detail: "Times and streak") {
             path.append(.stats)

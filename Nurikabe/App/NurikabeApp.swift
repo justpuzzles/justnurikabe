@@ -51,6 +51,7 @@ struct NurikabeApp: App {
         _paywall = State(initialValue: PaywallPresenter())
         _cache = State(initialValue: PuzzleCache())
         Haptics.enabled = progress.settings.hapticsEnabled
+        ReviewPrompt.registerLaunch()
     }
 
     /// Screenshot runs need the paid screens. `#if DEBUG` on purpose: a launch

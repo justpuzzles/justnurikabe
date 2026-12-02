@@ -36,6 +36,12 @@ nonisolated struct SavedGame: Codable, Equatable, Sendable {
     /// Cells that can no longer earn mastery (already credited, or filled by
     /// a hint). Optional so saves from before mastery still decode.
     var creditedCells: [Int]? = nil
+    // 1.3, optional so 1.2 saves still decode:
+    /// The last undo steps (at most `NurikabeGame.savedUndoLimit`).
+    var undo: [[Mark]]? = nil
+    var redo: [[Mark]]? = nil
+    /// An open trial (`TrialSession`).
+    var trial: TrialSession<[Mark]>? = nil
 }
 
 nonisolated struct Settings: Codable, Equatable, Sendable {
@@ -62,6 +68,9 @@ final class ProgressStore {
         static let settings = "nurikabe.settings.v1"
         static let savedGame = "nurikabe.savedGame.v1"
         static let savedDaily = "nurikabe.savedDaily.v1"
+        /// 1.3: a save per daily day (the v1 slot keeps the latest, for a
+        /// downgrade and as the fallback a 1.2 save is read from).
+        static let dailySaves = "nurikabe.dailySaves.v2"
         static let savedPractice = "nurikabe.savedPractice.v1"
         static let rules = "nurikabe.rulesDone.v1"
         static let lessons = "nurikabe.lessonsDone.v1"
@@ -87,6 +96,17 @@ final class ProgressStore {
     var savedDaily: SavedGame? { saves[.daily] }
     /// A practice board in progress, likewise separate.
     var savedPractice: SavedGame? { saves[.practice] }
+    /// Unfinished dailies, one per day, the most recently played last (1.3).
+    /// Until then one slot served every day, so a new day's daily (and, with
+    /// the archive, any other day's) replaced a half-solved one.
+    private(set) var dailySaves: [SavedGame]
+    static let dailySaveLimit = 8
+
+    /// The unfinished daily of `day`, if any.
+    func savedDaily(for day: DayKey) -> SavedGame? {
+        if let saved = dailySaves.last(where: { $0.kind == .daily(day) }) { return saved }
+        return savedDaily?.kind == .daily(day) ? savedDaily : nil
+    }
     private(set) var completedRules: Set<RuleStep>
     private(set) var completedLessons: Set<Technique>
     private(set) var stats: [String: StatEntry]
@@ -103,6 +123,7 @@ final class ProgressStore {
         saves = SaveSlots(defaults: userDefaults, keys: [.random: Key.savedGame,
                                                          .daily: Key.savedDaily,
                                                          .practice: Key.savedPractice])
+        dailySaves = Self.load([SavedGame].self, Key.dailySaves, userDefaults) ?? []
         completedRules = Self.load(Set<RuleStep>.self, Key.rules, userDefaults) ?? []
         completedLessons = Self.load(Set<Technique>.self, Key.lessons, userDefaults) ?? []
         stats = Self.load([String: StatEntry].self, Key.stats, userDefaults) ?? [:]
@@ -117,11 +138,27 @@ final class ProgressStore {
     /// as soon as it is drawn: Home asks before one replaces a game in
     /// progress, so this never needs PuzzleKit's `hasProgress` guard.
     func saveGame(_ game: SavedGame) {
+        if case .daily = game.kind {
+            dailySaves.removeAll { $0.kind == game.kind }
+            dailySaves.append(game)
+            if dailySaves.count > Self.dailySaveLimit {
+                dailySaves.removeFirst(dailySaves.count - Self.dailySaveLimit)
+            }
+            save(dailySaves, Key.dailySaves)
+        }
         saves.save(game, in: GameSlot(game.kind), hasProgress: true)
     }
 
-    /// Clear the slot a kind of game uses.
+    /// Clear the slot a kind of game uses. For a daily, only that day's
+    /// save: another day's unfinished daily stays.
     func clearGame(kind: GameKind) {
+        if case .daily = kind {
+            if dailySaves.contains(where: { $0.kind == kind }) {
+                dailySaves.removeAll { $0.kind == kind }
+                save(dailySaves, Key.dailySaves)
+            }
+            guard savedDaily?.kind == kind else { return }
+        }
         saves.clear(GameSlot(kind))
     }
 

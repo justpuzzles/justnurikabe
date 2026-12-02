@@ -40,6 +40,7 @@ struct ContentView: View {
         // SwiftUI keeps the old step's @State (card, session) alive.
         case .rule(let rule): RuleLessonView(rule: rule, path: $path).id(rule)
         case .lesson(let technique): TechniqueLessonView(technique: technique, path: $path).id(technique)
+        case .dailyArchive: DailyArchiveView(path: $path)
         case .stats: StatsView()
         case .settings: SettingsView()
         }

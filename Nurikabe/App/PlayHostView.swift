@@ -64,7 +64,7 @@ struct PlayHostView: View {
             result = await cache.board(size: size, tier: tier)
             kind = .random(size: size, tier: tier)
         case .daily(let day):
-            if let saved = progress.savedDaily, saved.kind == .daily(day) {
+            if let saved = progress.savedDaily(for: day) {
                 game = NurikabeGame(saved: saved); return
             }
             result = await PuzzleCache.daily(day)
@@ -93,7 +93,11 @@ struct PlayHostView: View {
 
     private func start(_ result: GenerationResult, kind: GameKind) {
         let g = NurikabeGame(puzzle: result.puzzle, kind: kind, grade: result.grade)
-        progress.saveGame(g.snapshot)
+        // Only a random board is saved before its first mark (Home asks
+        // before one replaces Continue). A practice board or a daily is saved
+        // on its first change: 1.2 saved them at once, so opening practice on
+        // another technique threw an unfinished practice board away.
+        if case .random = kind { progress.saveGame(g.snapshot) }
         game = g
     }
 

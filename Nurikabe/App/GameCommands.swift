@@ -12,13 +12,19 @@ struct BoardActions: Equatable {
     var hint: () -> Void
     var canClear: Bool
     var clear: () -> Void
+    /// Trial mode (1.3).
+    var canTry: Bool = false
+    var tryIdea: () -> Void = {}
+    var isTrying: Bool = false
+    var keepTrial: () -> Void = {}
+    var discardTrial: () -> Void = {}
 
     /// By the flags alone. The closures are new on every redraw, and a
     /// focused value that never compares equal is republished on every redraw
     /// (Numeriqo's board screen then never went idle).
     static func == (a: BoardActions, b: BoardActions) -> Bool {
         a.canUndo == b.canUndo && a.canRedo == b.canRedo && a.canHint == b.canHint
-            && a.canClear == b.canClear
+            && a.canClear == b.canClear && a.canTry == b.canTry && a.isTrying == b.isTrying
     }
 }
 
@@ -49,6 +55,16 @@ struct GameCommands: Commands {
             Button("Hint") { actions?.hint() }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
                 .disabled(!(actions?.canHint ?? false))
+            Divider()
+            Button("Try an Idea") { actions?.tryIdea() }
+                .keyboardShortcut("t")
+                .disabled(!(actions?.canTry ?? false))
+            Button("Keep the Idea") { actions?.keepTrial() }
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!(actions?.isTrying ?? false))
+            Button("Discard the Idea") { actions?.discardTrial() }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(!(actions?.isTrying ?? false))
             Divider()
             Button("Clear Board") { actions?.clear() }
                 .disabled(!(actions?.canClear ?? false))

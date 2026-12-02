@@ -1,4 +1,7 @@
 import SwiftUI
+#if !os(tvOS)
+import StoreKit
+#endif
 
 /// The play screen: header, chart, hint card, toolbar, finish card.
 struct GameView: View {
@@ -14,6 +17,12 @@ struct GameView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @State private var recorded = false
+    #if !os(tvOS)
+    @Environment(\.requestReview) private var requestReview
+    #endif
+    /// Set by a win that earned the rating request; asked once the finish
+    /// card is left (`ReviewPrompt`).
+    @State private var pendingReview = false
     @State private var solveRecord: ProgressStore.SolveRecord?
     /// The techniques the puzzle's solve uses, in ladder order (found once,
     /// off the main actor, when the board is finished).
@@ -88,17 +97,36 @@ struct GameView: View {
             canUndo: game.canUndo, undo: { game.undo(); save() },
             canRedo: game.canRedo, redo: { game.redo(); save() },
             canHint: !game.isSolved, hint: askHint,
-            canClear: !game.isSolved, clear: { game.restart(); save() }))
+            canClear: !game.isSolved, clear: { game.restart(); save() },
+            canTry: !game.isSolved && !game.isTrying, tryIdea: beginTrial,
+            isTrying: game.isTrying, keepTrial: { game.keepTrial(); save() },
+            discardTrial: { game.discardTrial(); save() }))
         #endif
         .onAppear {
             game.resumeClock()
-            game.onCredit = { progress.credit($0) }
+            // A solved daily played again is a board already known: no
+            // mastery from it (1.2 credited every replay).
+            if case .daily(let day) = game.kind, progress.isDailySolved(day) {
+                game.onCredit = nil
+            } else {
+                game.onCredit = { progress.credit($0) }
+            }
             stageScreenshot()
         }
         .onDisappear { game.pauseClock(); save() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { game.resumeClock() } else { game.pauseClock(); save() }
         }
+        #if os(macOS)
+        // On the Mac the scene stays active behind other apps; the clock
+        // follows the app instead (1.2 counted the time spent elsewhere).
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            game.pauseClock(); save()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if scenePhase == .active { game.resumeClock() }
+        }
+        #endif
         .onChange(of: game.isSolved) { _, solved in
             if solved { finish() }
         }
@@ -119,6 +147,7 @@ struct GameView: View {
         BoardView(puzzle: game.puzzle, marks: game.marks, overlay: overlay,
                   satisfiedClues: satisfiedClues, interactive: !game.isSolved,
                   flood: flood ?? (game.isSolved ? .settled(marks: game.marks, size: game.puzzle.size) : nil),
+                  tentative: game.tentativeCells,
                   onStroke: { event in
             switch event {
             case .begin(let i):
@@ -217,11 +246,57 @@ struct GameView: View {
         if game.isSolved {
             // A board opened already solved shows its card at once.
             if cardShown || flood == nil { finishCard.transition(.opacity) }
-        } else if let hint = game.hint {
-            hintCard(hint)
-        } else if let breakNote = ruleBreakNote {
-            note(breakNote, colour: Theme.errorText)
+        } else {
+            VStack(spacing: 10) {
+                if game.isTrying { trialCard }
+                if let hint = game.hint {
+                    hintCard(hint)
+                } else if let breakNote = ruleBreakNote {
+                    note(breakNote, colour: Theme.errorText)
+                }
+            }
+            .animation(Motion.chrome, value: game.isTrying)
         }
+    }
+
+    /// Shown while a trial is open: what pencil means, and the two ways out.
+    private var trialCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Trying an idea", systemImage: "pencil")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text)
+            Text("Marks you make now are in pencil. Follow the idea; if it runs aground, discard it and the chart is as it was.")
+                .font(.footnote)
+                .foregroundStyle(Theme.textSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Discard") { game.discardTrial(); save() }
+                    .buttonStyle(.bordered).tint(Theme.accent)
+                    .accessibilityHint("Erases every pencil mark and puts the chart back")
+                Spacer(minLength: 8)
+                Button("Keep") { game.keepTrial(); save() }
+                    .buttonStyle(.borderedProminent).tint(Theme.sea)
+                    .accessibilityHint("The pencil marks become ordinary marks")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.horizontal, 16)
+        .onAppear {
+            AccessibilityNotification.Announcement("Trying an idea. Marks you make now are in pencil until you keep or discard them.").post()
+        }
+    }
+
+    /// Trial mode is part of the unlock; a free tap opens the paywall (a
+    /// gated control is never disabled).
+    private func beginTrial() {
+        guard FeatureGate.isTrialAvailable(unlocked: entitlements.isUnlocked) else {
+            paywall.present(.trialMode)
+            return
+        }
+        game.beginTrial()
+        save()
     }
 
     private var header: some View {
@@ -263,6 +338,11 @@ struct GameView: View {
         Group {
             toolButton("Undo", "arrow.uturn.backward", enabled: game.canUndo, roomy: roomy) { game.undo(); save() }
             toolButton("Redo", "arrow.uturn.forward", enabled: game.canRedo, roomy: roomy) { game.redo(); save() }
+            if !game.isTrying {
+                toolButton("Try", "pencil", enabled: !game.isSolved, roomy: roomy, action: beginTrial)
+                    .accessibilityLabel("Try an idea")
+                    .accessibilityHint("Marks you make next are in pencil, until you keep or discard them")
+            }
             toolButton("Hint", "lightbulb", enabled: true, roomy: roomy, action: askHint)
                 .accessibilityIdentifier("hintButton")
             #if os(tvOS)
@@ -450,9 +530,10 @@ struct GameView: View {
             // "Next board" was cut off.
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))) {
                 if let onNext {
-                    Button("Next board", action: onNext).buttonStyle(.borderedProminent).tint(Theme.sea)
+                    Button("Next board") { leaveWin(then: onNext) }
+                        .buttonStyle(.borderedProminent).tint(Theme.sea)
                 }
-                Button("Done") { dismiss() }.buttonStyle(.bordered).tint(Theme.accent)
+                Button("Done") { leaveWin { dismiss() } }.buttonStyle(.bordered).tint(Theme.accent)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -581,6 +662,9 @@ struct GameView: View {
 
     private func save() {
         guard !game.isSolved else { return }
+        // PuzzleKit's rule: an untouched board never takes a slot. A random
+        // board was saved when drawn, so its slot is its own already.
+        if case .random = game.kind {} else if !game.hasProgress { return }
         progress.saveGame(game.snapshot)
     }
 
@@ -595,6 +679,9 @@ struct GameView: View {
         }
         solveRecord = progress.recordSolve(kind: game.kind, grade: game.grade, size: game.size,
                                            seconds: game.elapsed(at: Date()), hintsUsed: game.hintsUsed)
+        #if !os(tvOS)
+        if !ReviewPrompt.isSuppressed, ReviewPrompt.recordWin() { pendingReview = true }
+        #endif
         let hints = game.hintsUsed == 0 ? "no hints" : "\(game.hintsUsed) hint\(game.hintsUsed == 1 ? "" : "s")"
         let spoken = "Solved in \(Self.spoken(game.elapsed(at: Date()))), \(hints)."
             + (recordLine.map { " \($0)." } ?? "")
@@ -612,6 +699,22 @@ struct GameView: View {
             }.value
             techniquesUsed = used
         }
+    }
+
+    /// Leaves the finish card, then asks for a rating if this win earned it,
+    /// so the system sheet never covers the solved chart.
+    private func leaveWin(then action: () -> Void) {
+        action()
+        #if !os(tvOS)
+        guard pendingReview else { return }
+        pendingReview = false
+        let ask = requestReview
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            ReviewPrompt.markAsked()
+            ask()
+        }
+        #endif
     }
 
     /// The end of the win moment, by the clock or by a tap: the haptic, then

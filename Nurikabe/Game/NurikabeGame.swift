@@ -61,15 +61,33 @@ final class NurikabeGame {
         self.init(puzzle: saved.puzzle, kind: saved.kind, grade: saved.grade,
                   marks: saved.marks, elapsed: saved.elapsed, hintsUsed: saved.hintsUsed,
                   creditedCells: Set(saved.creditedCells ?? []))
+        // 1.3: undo, redo and an open trial come back with the game.
+        undoStack = saved.undo ?? []
+        redoStack = saved.redo ?? []
+        if let trial = saved.trial, trial.undoDepth <= undoStack.count,
+           trial.base.count == marks.count {
+            self.trial = trial
+        }
     }
+
+    /// Undo steps kept in a save; undo in the live game is unbounded.
+    static let savedUndoLimit = 60
 
     var size: BoardSize { BoardSize(rawValue: puzzle.size) ?? .seven }
     var grid: Grid { context.grid }
 
     var snapshot: SavedGame {
-        SavedGame(kind: kind, puzzle: puzzle, grade: grade, marks: marks,
-                  elapsed: elapsed(at: Date()), hintsUsed: hintsUsed,
-                  creditedCells: creditedCells.sorted())
+        let undo = Array(undoStack.suffix(Self.savedUndoLimit))
+        let dropped = undoStack.count - undo.count
+        // A trial whose start fell off the saved undo could not be discarded
+        // after a resume: it is saved as kept.
+        let savedTrial = trial.flatMap { $0.undoDepth >= dropped
+            ? TrialSession(base: $0.base, undoDepth: $0.undoDepth - dropped) : nil }
+        return SavedGame(kind: kind, puzzle: puzzle, grade: grade, marks: marks,
+                         elapsed: elapsed(at: Date()), hintsUsed: hintsUsed,
+                         creditedCells: creditedCells.sorted(),
+                         undo: undo, redo: Array(redoStack.suffix(Self.savedUndoLimit)),
+                         trial: savedTrial)
     }
 
     // MARK: Timer
@@ -105,6 +123,8 @@ final class NurikabeGame {
     /// that same mark onto every cell it crosses. One stroke = one undo step.
     func beginStroke(at index: Int) {
         guard !isSolved, index >= 0, index < marks.count, !isClue(index) else { return }
+        // A stroke the system cut off without an end is closed first.
+        settleStroke()
         strokeStart = marks
         let mark = Self.cycled(marks[index])
         strokeMark = mark
@@ -141,6 +161,8 @@ final class NurikabeGame {
     /// once (anti-farming); the solver chain behind each is found off the
     /// main actor, since a What If look-ahead can take a moment.
     private func judge(from before: [Mark]) {
+        // A trial is a guess played out in pencil, not a deduction.
+        guard trial == nil else { return }
         let fresh = marks.indices.filter { i in
             marks[i] != before[i] && marks[i] != .unknown
                 && (marks[i] == .land) == puzzle.solution[i]
@@ -172,17 +194,28 @@ final class NurikabeGame {
 
     /// Set one cell outright (lessons, applied hints). Records undo.
     func set(_ index: Int, to mark: Mark) {
-        guard !isClue(index), marks[index] != mark else { return }
+        // Never on a solved board: the Mac's keys reached here after the
+        // win, un-solved the chart, and solving it again counted twice.
+        guard !isSolved, !isClue(index), marks[index] != mark else { return }
         let before = marks
+        // Taken before the change: a pencil mark that solves the board
+        // closes the trial, and must still earn nothing.
+        let pencil = trial != nil
         undoStack.append(marks)
         redoStack.removeAll()
         marks[index] = mark
         changed()
-        judge(from: before)
+        if !pencil { judge(from: before) }
         if isSolved { pauseClock() }
     }
 
-    var canUndo: Bool { !undoStack.isEmpty && !isSolved }
+    /// Whether anything was ever marked: a board opened and left untouched
+    /// is not worth a save slot.
+    var hasProgress: Bool { marks != puzzle.initialMarks || !undoStack.isEmpty }
+
+    var canUndo: Bool {
+        !undoStack.isEmpty && !isSolved && (trial?.canUndo(stackDepth: undoStack.count) ?? true)
+    }
     var canRedo: Bool { !redoStack.isEmpty && !isSolved }
 
     func undo() {
@@ -207,6 +240,40 @@ final class NurikabeGame {
         undoStack.append(marks)
         redoStack.removeAll()
         marks = fresh
+        changed()
+    }
+
+    // MARK: Trial mode (1.3)
+
+    /// The open trial: cells marked since it began are pencil until kept.
+    private(set) var trial: TrialSession<[Mark]>?
+    var isTrying: Bool { trial != nil }
+
+    /// Cells marked inside the open trial.
+    var tentativeCells: Set<Int> { trial?.tentativeCells(in: marks) ?? [] }
+
+    func beginTrial() {
+        guard trial == nil, !isSolved else { return }
+        settleStroke()
+        trial = TrialSession(base: marks, undoDepth: undoStack.count)
+        hint = nil
+    }
+
+    /// The pencil marks become ink; each stays undoable.
+    func keepTrial() {
+        trial = nil
+    }
+
+    /// Back to the marks the trial began from, as if it never happened.
+    func discardTrial() {
+        guard let trial else { return }
+        settleStroke()
+        marks = trial.base
+        if undoStack.count > trial.undoDepth {
+            undoStack.removeLast(undoStack.count - trial.undoDepth)
+        }
+        redoStack.removeAll()
+        self.trial = nil
         changed()
     }
 
@@ -243,6 +310,8 @@ final class NurikabeGame {
         if isSolved {
             pauseClock()
             settleStroke()
+            // A trial that solves the board was right: it is kept.
+            trial = nil
         }
     }
 
@@ -273,7 +342,7 @@ final class NurikabeGame {
     /// Clear the wrong cells the errors hint pointed at. Undoable.
     func clearWrongCells() {
         let wrong = wrongCells
-        guard !wrong.isEmpty else { return }
+        guard !isSolved, !wrong.isEmpty else { return }
         undoStack.append(marks)
         redoStack.removeAll()
         for i in wrong { marks[i] = .unknown }
