@@ -71,6 +71,9 @@ final class AccessibilityAuditTests: XCTestCase {
         let app = launch(scene: "win")
         XCTAssertTrue(app.otherElements["solvedCard"].waitForExistence(timeout: 20)
                       || app.staticTexts["Solved"].waitForExistence(timeout: 5))
+        // The card fades in and its technique chips arrive after the
+        // solver's recap: audited mid-fade, a chip measured as low contrast.
+        sleep(2)
         acceptUnattributedBoardDigits = true
         try audit(app)
     }

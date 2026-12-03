@@ -123,7 +123,10 @@ def step_text():
     for p, s in PLATFORMS.items():
         vid = version(p)
         attrs = {"description": description(p), "keywords": text("keywords.txt"),
-                 "whatsNew": text(f"whatsnew-1.3-{s}.txt"), "supportUrl": URL, "marketingUrl": URL}
+                 "supportUrl": URL, "marketingUrl": URL}
+        # A platform's first release takes no What's New (Vision Pro here).
+        if any(v["attributes"]["appStoreState"] == "READY_FOR_SALE" for v in versions(p)):
+            attrs["whatsNew"] = text(f"whatsnew-1.3-{s}.txt")
         lid = loc(vid)
         call("PATCH", f"appStoreVersionLocalizations/{lid}", body={"data": {
             "type": "appStoreVersionLocalizations", "id": lid, "attributes": attrs}})
