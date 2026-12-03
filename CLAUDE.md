@@ -82,6 +82,14 @@ positioning against the siblings in `docs/DESIGN.md`). Engineering notes:
   - Icons: `Tools/AppIcon/make_platform_icons.py` (sea back layer, islands
     front layer keyed out of the iOS icon; Mac rounded tiles).
 
+- **1.3 (branch `release-1.3`, 2026-12-03).** Pencil marks: `NurikabeGame.beginTrial/keepTrial/
+  discardTrial` over `Engine/TrialSession.swift` (the family's type); `tentativeCells` drawn hatched
+  (sea) / as rings (dots) in `BoardView`; undo stops at the trial's start; no mastery inside a
+  trial (also when a pencil mark solves the board). `SavedGame` carries optional `undo`/`redo`/
+  `trial`. Dailies save per day (`dailySaves`, `savedDaily(for:)`). `App/DailyArchiveView.swift`
+  (paid, `FeatureGate.isDailyArchiveAvailable`). `ReviewPrompt` on leaving the finish card.
+  Strokes: `@GestureState stroking` closes a cancelled drag. Scenes `trial`, `archive`.
+
 ## Build & test
 
 ```bash
