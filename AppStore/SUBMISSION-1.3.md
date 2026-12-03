@@ -58,3 +58,9 @@ Tests: 130 unit tests on iPhone and iPad 18.5; on iPad the keyboard UI test and 
 accessibility audits (testWin: see Open); engine harness 8540 checks; Mac, tvOS, visionOS build.
 Seen in the simulator: pencil marks light and dark, the archive. Not seen: pencil on Mac and
 Apple TV by hand; the keyboard on a real iPad.
+
+## 2026-12-03: submitted
+
+iOS, Mac and Apple TV drafts submitted (WAITING_FOR_REVIEW; release after approval).
+Vision Pro stays PREPARE_FOR_SUBMISSION: answer the high-motion question on the
+website, then `stage-1.3.py gate` and submit draft 86e30c0c.
