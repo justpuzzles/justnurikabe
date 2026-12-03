@@ -1,0 +1,9 @@
+Try it in pencil. Unsure whether a cell is sea? Tap Try and mark in pencil: pencilled sea is hatched and a pencilled dot is a ring, so a guess reads apart from the chart. Keep the marks if the idea holds; if it runs aground, Discard erases them all and the board is as it was. It comes with the unlock.
+
+Past dailies. Every daily since Just Nurikabe began, with the grade it was set at and your time beside the ones you solved. Playing them comes with the unlock, while today's chart is free for everyone.
+
+Made for iPhone Duo: open it and the chart spreads out, with the hint and a small card beside the board, and the board keeps clear of the fold. On iPad, a hardware keyboard plays the board: arrows move, Space cycles a cell, S marks sea and D a dot.
+
+Your undo and redo now come back with a game you return to, and each day's daily keeps its own unfinished board.
+
+Fixes: a drag cut short by Control Center or a call no longer carries into the next touch; opening a practice board no longer throws away an unfinished one you haven't touched; replaying a solved daily no longer counts toward technique seals.

@@ -1,0 +1,7 @@
+Try it in pencil (⌘T). Unsure whether a cell is sea? Mark in pencil: pencilled sea is hatched and a pencilled dot is a ring, so a guess reads apart from the chart. Keep the marks (⌘Return) if the idea holds; if it runs aground, Discard (⌘Delete) erases them all and the board is as it was. It comes with the unlock.
+
+Past dailies. Every daily since Just Nurikabe began, with the grade it was set at and your time beside the ones you solved. Playing them comes with the unlock, while today's chart is free for everyone.
+
+Your undo and redo now come back with a game you return to, and each day's daily keeps its own unfinished board.
+
+Fixes: the clock now stops while Just Nurikabe is in the background; a solved board no longer takes keys, which could unsolve it and count the solve twice; replaying a solved daily no longer counts toward technique seals.

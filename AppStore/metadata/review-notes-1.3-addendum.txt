@@ -1,0 +1,28 @@
+NEW IN 1.3
+
+Pencil marks (trial mode): Try, the pencil among the game's tools (Undo,
+Redo, Try, Hint), opens a pencil session. Marks made after that are drawn in pencil (hatched
+sea, hollow dots) until the player keeps or discards them in the card that
+appears; Discard restores the board exactly. Part of the existing purchase
+de.kaikunze.nurikabe.full: without it, Try opens the purchase sheet.
+
+Past dailies: the "Past dailies" row on the home screen lists every earlier
+daily; playing one is part of the purchase (a locked row opens the purchase
+sheet). Today's daily stays free.
+
+A rating request (SwiftUI's requestReview) may appear after leaving the
+finish card of the fifth solved board, at most once per version, never
+during play.
+
+WHERE THE PURCHASE SHEET IS
+
+iPhone and iPad: the gear on the blue band of the home screen opens
+Settings, where "Unlock the full game" sits above Restore purchase. Or: tap "Past dailies" and any
+row with a lock; or start a board and tap Try.
+Mac: click the gear at the top right of the home screen, then "Unlock the
+full game"; or open Past dailies and choose a locked day; or use the Game
+menu's Try an Idea (⌘T).
+Apple TV: select Settings near the foot of the home screen, then "Unlock the
+full game"; or select Try beside Undo in any game.
+Apple Vision Pro: the gear in the top right corner leads to Settings and
+"Unlock the full game"; Try during a game opens the sheet as well.
